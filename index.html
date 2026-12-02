@@ -671,6 +671,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
         <div class="section-head">
           <div><h2>Mahsulotlar</h2><p>Nomenklatura, qoldiq va narxlarni boshqarish</p></div>
           <div class="section-actions">
+            <button class="btn btn-secondary" id="productsExportBtn" type="button"><svg class="icon"><use href="#i-download"></use></svg>CSV</button>
             <button class="btn btn-primary" id="addProductBtn" type="button"><svg class="icon"><use href="#i-plus"></use></svg>Yangi mahsulot</button>
           </div>
         </div>
@@ -770,6 +771,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
         <div class="section-head">
           <div><h2>Hisobotlar</h2><p>Davr, tur va kategoriya bo'yicha tahlil</p></div>
           <div class="section-actions">
+            <button class="btn btn-secondary" id="reportCsvBtn" type="button"><svg class="icon"><use href="#i-download"></use></svg>CSV yuklab olish</button>
             <button class="btn btn-secondary" id="reportPrintBtn" type="button"><svg class="icon"><use href="#i-print"></use></svg>Chop etish</button>
           </div>
         </div>
@@ -2132,6 +2134,57 @@ function setReportPreset(preset) {
   renderReports();
 }
 
+function exportProductsCsv() {
+  const list = filteredProducts();
+  if (!list.length) {
+    toast('Eksport', 'Eksport qilish uchun mahsulot topilmadi', 'error');
+    return;
+  }
+  const rows = [['SKU', 'Mahsulot', 'Kategoriya', "O'lchov birligi", 'Qoldiq', 'Minimal qoldiq', 'Kelish narxi', 'Sotish narxi', 'Holat']];
+  list.forEach((p) => {
+    rows.push([p.sku, p.name, categoryName(p.categoryId), p.unit, p.stock, p.minStock, p.purchasePrice, p.salePrice, statusLabel(p)]);
+  });
+  const csv = '\uFEFF' + rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ombor_mahsulotlar_${todayISO()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast('CSV tayyor', `${list.length} ta mahsulot yuklab olindi`, 'success');
+}
+
+function exportCsv() {
+  const { from, to } = getReportRange();
+  const txs = filteredReportTransactions();
+  if (!txs.length) {
+    toast('Eksport', 'Tanlangan davrda ma\'lumot yo\'q', 'error');
+    return;
+  }
+  const rows = [['Sana','Hujjat','Mahsulot','SKU','Kategoriya','Turi','Miqdor','Birlik','Narx','Summa','Kontragent','Izoh']];
+  txs.forEach((t) => {
+    const p = productById(t.productId);
+    rows.push([
+      t.date, t.docNo, p?.name || '', p?.sku || '', categoryName(p?.categoryId), t.type === 'in' ? 'Kirim' : 'Chiqim',
+      t.qty, p?.unit || '', t.price, transactionTotal(t), t.party, t.note || ''
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ombor_hisobot_${from}_${to}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast('CSV tayyor', `${txs.length} ta yozuv yuklab olindi`, 'success');
+}
+
 /* ================= SOZLAMALAR ================= */
 
 function renderSettings() {
@@ -2337,6 +2390,7 @@ function setupEvents() {
     productPage = Number(btn.dataset.page);
     renderProducts();
   });
+  $('#productsExportBtn').addEventListener('click', exportProductsCsv);
 
   $('#addCategoryBtn').addEventListener('click', () => openCategoryModal());
   $('#categoryForm').addEventListener('submit', submitCategory);
@@ -2358,6 +2412,7 @@ function setupEvents() {
   $('#outForm').addEventListener('submit', (e) => submitTransaction('out', e));
 
   $('#reportApplyBtn').addEventListener('click', renderReports);
+  $('#reportCsvBtn').addEventListener('click', exportCsv);
   $('#reportPrintBtn').addEventListener('click', () => window.print());
   $('#reportPresets').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-preset]');
