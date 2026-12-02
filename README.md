@@ -13,6 +13,7 @@ Mahsulotlar kirim-chiqimi, qoldiq, kategoriyalar va hisobotlarni boshqarish uchu
 - Kam qoldiqdagi mahsulotlar bo'yicha ogohlantirish
 - Davr, tur va kategoriya bo'yicha hisobotlar
 - Diagrammalar (Canvas) va chop etishga mos ko'rinish
+- Mahsulotlar va hisobotlarni CSV formatida eksport qilish
 - Ma'lumotlarni brauzer xotirasida (localStorage) saqlash va JSON zaxira nusxasi
 
 ## Texnologiyalar
